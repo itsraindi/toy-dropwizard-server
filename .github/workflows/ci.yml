@@ -1,22 +1,31 @@
-name: "dropwizard-ci-pipeline"
+name: System Test CI
 
-on:
-  push:
-    branches:
-      - main
+on: [push]
+
 jobs:
-  build-and-test:
+  system-test:
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v1
-      - name: Install Java
-        uses: actions/setup-java@v1
-        with:
-          java-version: 11
 
-      - name: Build with Gradle
-        run: |
-          chmod +x gradlew
-          ./gradlew build -x test
-      - name: Run tests
-        run: ./gradlew test
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run Docker Compose
+        run: docker compose up -d --build
+
+      - name: Wait for server
+        run: sleep 15
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Python dependencies
+        run: pip install pytest requests
+
+      - name: Run system tests
+        run: pytest
+
+      - name: Bring server down
+        if: always()
+        run: docker compose down
